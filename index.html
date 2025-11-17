@@ -1,0 +1,144 @@
+<?php
+session_start();
+include 'config/koneksi.php';
+// Ambil profil koperasi
+$profil = mysqli_query($conn, "SELECT * FROM profil_koperasi LIMIT 1");
+$kop = mysqli_fetch_assoc($profil);
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Koperasi Adil Sejahtera</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+  body {background:#fffdf3;}
+  h2 {color:#ff8c00;text-align:center;margin:20px 0;}
+  .grid-kategori {
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap:15px;
+    margin:20px;
+  }
+  .grid-kategori a {
+    text-align:center;
+    background:white;
+    border-radius:10px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.1);
+    padding:10px;
+    text-decoration:none;
+    color:#333;
+    transition:transform 0.2s ease;
+  }
+  .grid-kategori a:hover {transform:scale(1.05);}
+  .grid-kategori img {
+    width:100%;
+    height:120px;
+    object-fit:cover;
+    border-radius:10px;
+  }
+  .produk-populer {padding:20px;}
+  .grid-produk {
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap:15px;
+  }
+  .card {
+    background:white;
+    border-radius:10px;
+    box-shadow:0 2px 5px rgba(0,0,0,0.1);
+    text-align:center;
+    padding:10px;
+  }
+  .card img {
+    width:100%;
+    height:150px;
+    object-fit:cover;
+    border-radius:10px;
+  }
+  .card h3 {font-size:16px;margin:8px 0;}
+  .card p {color:#ff8c00;margin:0;}
+  .card a {
+    display:inline-block;
+    margin-top:8px;
+    background:#ffb300;
+    color:white;
+    padding:5px 10px;
+    border-radius:6px;
+    text-decoration:none;
+  }
+  .card a:hover {background:#ff8c00;}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🛍️ <?php echo isset($kop['nama_koperasi']) ? $kop['nama_koperasi'] : 'Koperasi Adil Sejahtera'; ?></div>
+
+  <form method="get" action="produk.php" class="search-bar">
+    <input type="text" name="q" placeholder="Cari produk...">
+    <button type="submit">🔍</button>
+  </form>
+</header>
+
+<!-- === KATEGORI PRODUK === -->
+<section class="kategori">
+  <h2>Kategori Produk</h2>
+  <div class="grid-kategori">
+    <?php
+      $kategori = mysqli_query($conn, "SELECT * FROM kategori ORDER BY nama_kategori ASC");
+      if (mysqli_num_rows($kategori) > 0) {
+        while($k = mysqli_fetch_assoc($kategori)){
+          $gambar = !empty($k['gambar']) ? "img/{$k['gambar']}" : "img/default.jpg";
+          echo "
+          <a href='produk.php?id={$k['id']}'>
+            <img src='{$gambar}' alt='{$k['nama_kategori']}'>
+            <p>{$k['nama_kategori']}</p>
+          </a>";
+        }
+      } else {
+        echo "<p style='text-align:center;'>Belum ada kategori tersedia.</p>";
+      }
+    ?>
+  </div>
+</section>
+
+<!-- === PRODUK TERLARIS === -->
+<section class="produk-populer">
+  <h2>Produk Terlaris</h2>
+  <div class="grid-produk">
+    <?php
+      $sql = "SELECT * FROM produk ORDER BY terjual DESC LIMIT 6";
+      $result = mysqli_query($conn, $sql);
+      if (mysqli_num_rows($result) > 0) {
+        while($p = mysqli_fetch_assoc($result)){
+          echo "
+          <div class='card'>
+            <img src='img/{$p['gambar']}' alt='{$p['nama_produk']}'>
+            <h3>{$p['nama_produk']}</h3>
+            <p>Rp " . number_format($p['harga'],0,',','.') . "</p>
+            <a href='detail_produk.php?id={$p['id']}'>Lihat Detail</a>
+          </div>";
+        }
+      } else {
+        echo "<p style='text-align:center;'>Belum ada produk terlaris.</p>";
+      }
+    ?>
+  </div>
+</section>
+
+<footer class="footer-nav">
+  <a href="index.php">🏠<br><span>Beranda</span></a>
+  <a href="trending.php">🔥<br><span>Trending</span></a>
+  <a href="keranjang.php">🛒<br><span>Keranjang</span></a>
+  <?php if (isset($_SESSION['user_id'])): ?>
+    <a href="riwayat.php">📜<br><span>Riwayat</span></a>
+    <a href="logout.php">🚪<br><span>Logout</span></a>
+  <?php else: ?>
+    <a href="login.php">🔑<br><span>Login</span></a>
+  <?php endif; ?>
+</footer>
+
+</body>
+</html>
